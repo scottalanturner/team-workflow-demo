@@ -61,3 +61,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+
+  # Starts a throwaway Postgres inside this CI run, applies every migration
+  # and the seed, then runs the database tests. Nothing persists after the run.
+  db-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start database (migrations + seed)
+        run: npx supabase db start
+      - name: Row level security tests
+        run: npm run db:test
+      - name: Generated types match the migrations
+        run: |
+          npm run db:types
+          git diff --exit-code src/lib/database.types.ts || {
+            echo "::error::src/lib/database.types.ts is out of date. Run 'npm run db:types' and commit the result."
+            exit 1
+          }
