@@ -1,0 +1,12 @@
+# CODEOWNERS: who is asked to review changes to which files.
+# GitHub requests a review from the owner automatically when a PR touches a
+# matching path. The last matching line wins.
+#
+# Capstone teams: replace the usernames with your own team's.
+
+# Default owner for everything
+*                     @scottalanturner
+
+# Database schema and the deploy/CI pipeline need extra care
+/supabase/migrations/ @scottalanturner
+/.github/             @scottalanturner
