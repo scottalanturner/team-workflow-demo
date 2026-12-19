@@ -12,7 +12,7 @@ Closes #
 
 ## Checklist
 
-- [ ] The PR title says what changed (it becomes the commit message on `main`)
+- [ ] Each commit is a small, working slice with a clear message (they all land on `main`)
 - [ ] Tests added or updated, or I explained why none are needed
 - [ ] Database changes are in a new migration file, not edits to an old one
 - [ ] No secrets or `.env` files committed
