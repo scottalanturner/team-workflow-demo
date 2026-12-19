@@ -1,7 +1,27 @@
+# Dependencies
+/node_modules
+
+# Next.js build output
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output
+/coverage
+/test-results/
+/playwright-report/
+
+# Vercel CLI link
+.vercel
+
 # OS and editor files
 .DS_Store
 .idea/
 *.swp
+*.pem
+npm-debug.log*
 
 # Secrets: never commit these. Use .env.example to show which variables exist.
 .env
