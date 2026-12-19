@@ -1,0 +1,9 @@
+# OS and editor files
+.DS_Store
+.idea/
+*.swp
+
+# Secrets: never commit these. Use .env.example to show which variables exist.
+.env
+.env.*
+!.env.example
