@@ -1,6 +1,10 @@
+import { connection } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export async function PackList() {
+  // Render at request time, not during the build: packs change as people
+  // create them, and the build machine has no database to ask.
+  await connection();
   const supabase = createPublicClient();
   const { data: packs, error } = await supabase
     .from("question_packs")
