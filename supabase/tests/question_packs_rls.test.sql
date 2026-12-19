@@ -1,6 +1,7 @@
 -- Database tests for row level security, run with `npm run db:test`.
 -- Each test acts as a specific user by setting the JWT claims Supabase uses,
--- then checks what that user can see and change. Everything rolls back.
+-- then checks what that user can see and change. Queries filter to this
+-- test's own rows, so seed data doesn't affect results. Everything rolls back.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(7);
@@ -21,13 +22,13 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 
 select results_eq(
-  'select title from public.question_packs order by title',
+  $$select title from public.question_packs where owner_id = '11111111-1111-1111-1111-111111111111' order by title$$,
   array['Public pack'],
   'Other users see public packs but not private ones'
 );
 
 select is_empty(
-  'select 1 from public.questions',
+  $$select 1 from public.questions where pack_id = 'aaaaaaaa-0000-0000-0000-000000000002'$$,
   'Other users cannot read questions in a private pack'
 );
 
@@ -48,7 +49,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 
 select results_eq(
-  'select title from public.question_packs order by title',
+  $$select title from public.question_packs where owner_id = '11111111-1111-1111-1111-111111111111' order by title$$,
   array['Private pack', 'Public pack'],
   'Owners see their private packs too'
 );
@@ -65,7 +66,7 @@ set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select results_eq(
-  'select title from public.question_packs',
+  $$select title from public.question_packs where owner_id = '11111111-1111-1111-1111-111111111111'$$,
   array['Public pack'],
   'Signed-out visitors see only public packs'
 );
