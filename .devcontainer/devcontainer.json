@@ -1,0 +1,41 @@
+// Dev container: the same Node version and tools for everyone, on any OS.
+// Open the repo in VS Code and choose "Reopen in Container".
+//
+// Supabase's containers run on your computer's Docker (docker-outside-of-docker).
+// On Mac and Windows, turn on Docker Desktop > Settings > Resources > Network >
+// "Enable host networking" first.
+{
+  "name": "team-workflow-demo",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": { "moby": false },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  // Mount the repo at the same path as on the host. Supabase asks the host's
+  // Docker to mount folders like supabase/tests, and the host only knows its
+  // own paths.
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
+
+  // Keep the container's node_modules (Linux builds) separate from the host's.
+  "mounts": [
+    "source=team-workflow-demo-node_modules,target=${localWorkspaceFolder}/node_modules,type=volume"
+  ],
+
+  // Share the host's network so 127.0.0.1 reaches the Supabase containers.
+  "runArgs": ["--network=host"],
+
+  "postCreateCommand": "sudo chown node node_modules && npm ci && (cp -n .env.example .env.local || true)",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "vitest.explorer",
+        "ms-playwright.playwright",
+        "supabase.vscode-supabase-extension"
+      ]
+    }
+  }
+}
