@@ -17,8 +17,11 @@ AI agents.
    ```
    Use a prefix that says what kind of change it is (`feat/`, `fix/`, `docs/`,
    `chore/`, `test/`), then the issue number and a few words.
-3. **Commit small and often.** Each commit message says what changed in the
-   imperative ("Add login form", not "added stuff").
+3. **Commit small slices, and prove each one.** Make one small change, run
+   the checks (`npm run lint`, `npm run typecheck`, `npm test`), then commit.
+   Every commit should leave the app working. The message says what changed,
+   in the imperative ("Add login form", not "added stuff"). These commits land
+   on `main` one by one, so they are your visible work history.
 4. **Open a PR early.** Push the branch and open a PR, as a draft if it isn't
    ready. Fill in the template, and write `Closes #42` so merging the PR closes
    the issue.
@@ -27,19 +30,24 @@ AI agents.
 6. **Get a review.** One teammate must approve. An AI review also runs, but it
    is advice, not approval: a human decides.
 7. **Bring your branch up to date.** If `main` moved since you branched, GitHub
-   asks you to update the branch. If two people changed the same lines, that is
-   a **merge conflict**. Resolve it locally:
+   asks you to update the branch. Do it by **rebasing**: your commits are
+   replayed on top of the latest `main`. If two people changed the same lines,
+   that is a **merge conflict**. Resolve it locally:
    ```bash
    git switch main && git pull
    git switch feat/42-short-description
-   git merge main          # fix the conflicted files, then:
-   git add <files> && git commit
-   git push
+   git rebase main         # Git stops at each conflicting commit. Fix the files, then:
+   git add <files>
+   git rebase --continue   # repeat until done
+   git push --force-with-lease
    ```
+   `--force-with-lease` is the safe force push: it refuses if someone else
+   pushed to your branch in the meantime. Never force-push `main`.
    CI runs again on the result, which is the point: you test what will
    actually land on `main`.
-8. **Squash and merge.** The whole PR becomes one commit on `main`, titled with
-   the PR title. Delete the branch afterward.
+8. **Rebase and merge.** Each commit from the PR lands on `main` in order, in a
+   straight line, still credited to whoever wrote it. GitHub deletes the branch
+   afterward.
 
 ## Rules on `main`
 
@@ -47,7 +55,7 @@ AI agents.
 - Required: passing checks and one approving review from someone other than
   the author.
 - The branch must be up to date with `main` before merging.
-- Only squash merges.
+- Only rebase merges, so `main` keeps every small commit and stays linear.
 
 ## Working with AI agents
 
