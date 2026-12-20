@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatPlayTime } from "@/lib/play-time";
 import type { ApiError, PackSummary } from "@/lib/api/v1/types";
 
 type State =
@@ -40,7 +41,7 @@ export function PackList() {
         <li key={pack.id} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
           <h3 className="font-semibold">{pack.title}</h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{pack.description}</p>
-          <p className="mt-1 text-xs text-zinc-500">{pack.questionCount} questions</p>
+          <p className="mt-1 text-xs text-zinc-500">{pack.questionCount} questions · {formatPlayTime(pack.questionCount)}</p>
         </li>
       ))}
     </ul>
