@@ -1,6 +1,7 @@
 # A preview deploy for every pull request. GitHub shows a "View deployment"
 # button on the PR, so reviewers can click through the change.
-# Previews use the staging database.
+# Previews read the production database (no writes yet; RLS still applies).
+# Supabase Branching (paid) would give each PR its own database instead.
 name: Preview
 
 on:
