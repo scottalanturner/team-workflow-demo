@@ -33,6 +33,9 @@ jobs:
       url: ${{ steps.deploy.outputs.url }}
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # The Vercel account to deploy under. Without this the CLI uses the
+      # token owner's default team, which may be a different one.
+      VERCEL_SCOPE: scott-2148
       # Public values; Next.js bakes NEXT_PUBLIC_* into the build.
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
@@ -47,17 +50,17 @@ jobs:
       - run: npm install --global vercel@69.6.0
       - name: Link the Vercel project (created on the first run)
         run: |
-          vercel project inspect team-workflow-demo --token "$VERCEL_TOKEN" >/dev/null 2>&1 \
-            || vercel project create team-workflow-demo --token "$VERCEL_TOKEN"
-          vercel link --yes --project team-workflow-demo --token "$VERCEL_TOKEN"
-          vercel pull --yes --environment=preview --token "$VERCEL_TOKEN"
+          vercel project inspect team-workflow-demo --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" >/dev/null 2>&1 \
+            || vercel project create team-workflow-demo --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
+          vercel link --yes --project team-workflow-demo --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
+          vercel pull --yes --environment=preview --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
       - name: Build
-        run: vercel build --token "$VERCEL_TOKEN"
+        run: vercel build --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
       - name: Deploy
         id: deploy
         run: |
-          url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")
+          url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE")
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Point the fixed hostname at this deploy
         if: inputs.alias != ''
-        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ inputs.alias }}" --token "$VERCEL_TOKEN"
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ inputs.alias }}" --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
