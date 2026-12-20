@@ -15,6 +15,10 @@ on:
         description: Optional fixed hostname to point at this deploy
         type: string
         default: ""
+      production:
+        description: Deploy to Vercel's production target instead of a preview
+        type: boolean
+        default: false
       ref:
         description: Commit to deploy (defaults to the commit that triggered the caller)
         type: string
@@ -60,13 +64,13 @@ jobs:
           echo "VERCEL_ORG_ID=$org_id" >> "$GITHUB_ENV"
           echo "VERCEL_PROJECT_ID=$project_id" >> "$GITHUB_ENV"
       - name: Pull project settings
-        run: vercel pull --yes --environment=preview --token "$VERCEL_TOKEN"
+        run: vercel pull --yes --environment=${{ inputs.production && 'production' || 'preview' }} --token "$VERCEL_TOKEN"
       - name: Build
-        run: vercel build --token "$VERCEL_TOKEN"
+        run: vercel build ${{ inputs.production && '--prod' || '' }} --token "$VERCEL_TOKEN"
       - name: Deploy
         id: deploy
         run: |
-          url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")
+          url=$(vercel deploy --prebuilt ${{ inputs.production && '--prod' || '' }} --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
       # Through the API with the account id, for the same reason as above:
       # `vercel alias` would act under the token owner's default team.
