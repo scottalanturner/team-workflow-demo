@@ -3,7 +3,28 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "api": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "pack_get":
+{ Args: { "input": Json }; Returns: Json
+                           },
+"packs_list":
+{ Args: { "input"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "profiles": {
                   Row: {
@@ -182,7 +203,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "api": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             
           }
