@@ -5,7 +5,9 @@
 -- checks who is calling, and is granted to a named role in the migration that
 -- creates it. See AGENTS.md, "Database access".
 
-create schema api;
+-- "if not exists": production had the schema created by hand first, so it
+-- could be exposed in the Data API settings before this migration ran.
+create schema if not exists api;
 comment on schema api is 'Entrypoint functions only. The only schema exposed to clients.';
 
 -- Roles need USAGE to call anything inside; EXECUTE is still granted per function.
