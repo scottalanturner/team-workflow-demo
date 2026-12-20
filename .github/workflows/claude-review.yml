@@ -1,0 +1,51 @@
+# The AI reviewer. Runs on every PR and leaves comments. It is advice, not
+# approval: it isn't a required check, and a human still has to approve.
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request as a senior teammate. The PR branch is
+            checked out. Read AGENTS.md: its rules are this team's standards.
+
+            Check for, in this order:
+            1. Bugs and security problems, including anything that could leak
+               quiz answers or bypass row level security
+            2. Breaks of the architecture rules: UI code talking to Supabase,
+               API changes without an OpenAPI change, edited old migrations,
+               new tables without RLS and tests
+            3. Missing or weak tests
+            4. Commits that aren't small, working slices
+
+            Be specific and kind. Use inline comments for issues on a line and
+            one summary comment with `gh pr comment`. Don't nitpick style that
+            the linter already checks. If it looks good, say so briefly.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
