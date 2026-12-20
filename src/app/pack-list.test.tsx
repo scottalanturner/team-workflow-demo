@@ -16,7 +16,7 @@ it("loads packs from the v1 API", async () => {
   });
   render(<PackList />);
   expect(await screen.findByRole("heading", { name: "Space" })).toBeInTheDocument();
-  expect(screen.getByText("3 questions")).toBeInTheDocument();
+  expect(screen.getByText("3 questions · ~1 min")).toBeInTheDocument();
   expect(fetch).toHaveBeenCalledWith("/api/v1/packs");
 });
 
