@@ -1,0 +1,63 @@
+# Reusable deploy job, called by preview.yml and deploy.yml.
+# Builds the app inside GitHub Actions and uploads the result to Vercel, so a
+# deploy only happens from CI, whoever wrote the commits. (Vercel's own Git
+# integration is switched off in vercel.json.)
+name: Vercel deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment holding this target's variables and secrets
+        type: string
+        required: true
+      alias:
+        description: Optional fixed hostname to point at this deploy
+        type: string
+        default: ""
+      ref:
+        description: Commit to deploy (defaults to the commit that triggered the caller)
+        type: string
+        default: ""
+    outputs:
+      url:
+        value: ${{ jobs.deploy.outputs.url }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Public values; Next.js bakes NEXT_PUBLIC_* into the build.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --global vercel@69.6.0
+      - name: Link the Vercel project (created on the first run)
+        run: |
+          vercel project inspect team-workflow-demo --token "$VERCEL_TOKEN" >/dev/null 2>&1 \
+            || vercel project create team-workflow-demo --token "$VERCEL_TOKEN"
+          vercel link --yes --project team-workflow-demo --token "$VERCEL_TOKEN"
+          vercel pull --yes --environment=preview --token "$VERCEL_TOKEN"
+      - name: Build
+        run: vercel build --token "$VERCEL_TOKEN"
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Point the fixed hostname at this deploy
+        if: inputs.alias != ''
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ inputs.alias }}" --token "$VERCEL_TOKEN"
