@@ -68,6 +68,17 @@ jobs:
         run: |
           url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
+      # Through the API with the account id, for the same reason as above:
+      # `vercel alias` would act under the token owner's default team.
       - name: Point the fixed hostname at this deploy
         if: inputs.alias != ''
-        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ inputs.alias }}" --token "$VERCEL_TOKEN"
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          ALIAS: ${{ inputs.alias }}
+        run: |
+          auth="Authorization: Bearer $VERCEL_TOKEN"
+          id=$(curl -sSf -H "$auth" "https://api.vercel.com/v13/deployments/${DEPLOY_URL#https://}" | jq -r '.id')
+          curl -sSf -X POST "https://api.vercel.com/v2/deployments/$id/aliases" \
+            -H "$auth" -H "Content-Type: application/json" \
+            -d "{\"alias\":\"$ALIAS\"}"
+          echo "Live at https://$ALIAS"
