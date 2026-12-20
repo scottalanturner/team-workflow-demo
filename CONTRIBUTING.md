@@ -59,7 +59,7 @@ AI agents.
 
 ## Working with AI agents
 
-Agents follow [AGENTS.md](AGENTS.md) (added later in the build). An agent works
+Agents follow [AGENTS.md](AGENTS.md), which also sums up the architecture rules humans should follow. An agent works
 on its own branch and opens a PR like anyone else. The human who approves the
 PR is responsible for it, exactly as if they had written it.
 
