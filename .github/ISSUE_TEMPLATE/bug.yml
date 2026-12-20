@@ -28,4 +28,4 @@ body:
     id: where
     attributes:
       label: Where
-      description: Local, a PR preview (link), staging, or production?
+      description: Local, a PR preview (link), or production?

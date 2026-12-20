@@ -1,0 +1,50 @@
+# Continuous delivery: when CI passes on main, deploy to production.
+# (Larger teams put a staging environment between main and production.
+# For a small team, PR previews plus required checks cover the same need.)
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never cut a deploy off halfway
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  # Apply new migrations to the production database first, so the new code
+  # never runs against an old schema. Migrations are additive and already
+  # passed CI against a throwaway database.
+  migrate-production:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations (no seed data on hosted databases)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: npx supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+  production:
+    needs: migrate-production
+    uses: ./.github/workflows/vercel-deploy.yml
+    with:
+      environment: production
+      production: true
+      # Deploy exactly the commit CI tested, even if main has moved on.
+      ref: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit

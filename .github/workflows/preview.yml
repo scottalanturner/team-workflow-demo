@@ -1,0 +1,25 @@
+# A preview deploy for every pull request. GitHub shows a "View deployment"
+# button on the PR, so reviewers can click through the change.
+# Previews read the production database (no writes yet; RLS still applies).
+# Supabase Branching (paid) would give each PR its own database instead.
+name: Preview
+
+on:
+  pull_request:
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  preview:
+    # Secrets aren't available to PRs from forks, so skip those.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/vercel-deploy.yml
+    with:
+      environment: preview
+    secrets: inherit
