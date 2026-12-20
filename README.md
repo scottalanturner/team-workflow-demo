@@ -38,12 +38,18 @@ written before the code that implements it.
 How the layers fit:
 
 ```
-browser / phone / tests  ->  /api/v1/* route handlers  ->  src/server/*  ->  Supabase (Postgres + RLS)
+browser / phone / tests
+  -> /api/v1/* route handlers          (validate the request, map errors to status codes)
+  -> src/server/*                      (calls one entrypoint per use case)
+  -> api.<use_case>(input jsonb)       (Postgres function: checks the caller, returns JSON)
+  -> public tables                     (no client privileges; row level security as a backstop)
 ```
 
 The UI never queries the database itself. The version is in the URL, so a
-breaking change ships as `/api/v2` while v1 clients keep working.
-Row level security still guards every query, as a second line of defense.
+breaking change ships as `/api/v2` while v1 clients keep working. In the
+database, only the `api` schema is reachable from outside: clients have no
+privileges on tables, so even Supabase's auto-generated REST API returns
+"permission denied" for them.
 
 ## The database lives in git
 

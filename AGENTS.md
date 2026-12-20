@@ -18,9 +18,30 @@ PR is responsible for it, so make it easy to review.
 
 - **API-first.** Any new data access starts as a change to `api/openapi.yaml`,
   then a route handler under `src/app/api/v1/`, then a function in
-  `src/server/`. Breaking changes need a new version (`/api/v2`).
+  `src/server/`, then an `api` schema entrypoint. Breaking changes need a new
+  version (`/api/v2`).
 - **The UI never talks to Supabase.** Components call `/api/v1/*`. Only
   `src/server/` imports a Supabase client.
+
+## Database access (required)
+
+- **Every database call is an entrypoint in the `api` schema:**
+  `api.<use_case>(input jsonb) returns jsonb`. One JSON object in, one out,
+  never individual parameters. One entrypoint per `/api/v1` use case. No
+  tables, views or helpers in `api`.
+- `src/server/` calls it with `.schema("api").rpc("<use_case>", { input })`
+  and never uses `.from()` on a table.
+- Entrypoints are `security definer` with `set search_path = ''`, so they
+  enforce their own rules. They read the caller with `auth.uid()` and never
+  take identity (user id, owner id) as input. Return the exact OpenAPI shape.
+  Missing and not-permitted both return `null`, which the route maps to 404.
+- **Grant EXECUTE by name** to the role that calls it, on its own line in the
+  migration that creates it. Nothing is granted by default.
+- **Clients hold no privileges on `public` tables.** Never `grant` table
+  access to `anon` or `authenticated`. Row level security stays on every
+  table as a backstop.
+- Every entrypoint gets pgTAP tests in `supabase/tests/`: as the owner, as
+  another user, and as a signed-out visitor.
 - **Errors** use the shared shape from `src/lib/api/v1/responses.ts`. Never
   return raw database errors.
 - **Schema changes** are new files in `supabase/migrations/`
