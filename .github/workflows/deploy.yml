@@ -17,8 +17,29 @@ permissions:
   deployments: write
 
 jobs:
-  staging:
+  # Apply new migrations to the staging database first, so the new code
+  # never runs against an old schema. Migrations are additive and already
+  # passed CI against a throwaway database.
+  migrate-staging:
     if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations (no seed data on hosted databases)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: npx supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+  staging:
+    needs: migrate-staging
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       environment: staging
