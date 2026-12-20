@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Lint the OpenAPI contract
+        run: npm run api:lint
 
   typecheck:
     runs-on: ubuntu-latest
