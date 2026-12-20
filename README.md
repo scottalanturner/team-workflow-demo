@@ -81,4 +81,5 @@ npm run build
 
 ## How to contribute
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Capstone teams: start with the
+[student guide](docs/STUDENT-GUIDE.md).
