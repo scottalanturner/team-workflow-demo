@@ -25,6 +25,26 @@ npm run dev        # http://localhost:3000
 Supabase Studio (a database UI) runs at http://127.0.0.1:54523. Sign in to the
 app with `host@example.com` or `player@example.com`, password `password123`.
 
+## The API
+
+The app is API-first. The contract is [`api/openapi.yaml`](api/openapi.yaml),
+written before the code that implements it.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/packs` | Public question packs |
+| `GET /api/v1/packs/{packId}` | One public pack with its questions (no answers) |
+
+How the layers fit:
+
+```
+browser / phone / tests  ->  /api/v1/* route handlers  ->  src/server/*  ->  Supabase (Postgres + RLS)
+```
+
+The UI never queries the database itself. The version is in the URL, so a
+breaking change ships as `/api/v2` while v1 clients keep working.
+Row level security still guards every query, as a second line of defense.
+
 ## The database lives in git
 
 - `supabase/migrations/`: every schema change, as a numbered SQL file. Never
@@ -46,6 +66,7 @@ Run the same checks CI runs before you push:
 
 ```bash
 npm run lint
+npm run api:lint   # OpenAPI contract
 npm run typecheck
 npm test           # unit tests
 npm run db:test    # database tests
