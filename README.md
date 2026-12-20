@@ -13,19 +13,63 @@ The app itself is deliberately small. The workflow around it is the point.
 
 ## Run it locally
 
-You need Node 22 (see `.nvmrc`).
+You need Node 22 (see `.nvmrc`) and Docker running.
 
 ```bash
 npm install
+cp .env.example .env.local
+npm run db:start   # local Supabase in Docker: Postgres, Auth, API, Studio
 npm run dev        # http://localhost:3000
 ```
 
-Before you push, run the same checks CI runs:
+Supabase Studio (a database UI) runs at http://127.0.0.1:54523. Sign in to the
+app with `host@example.com` or `player@example.com`, password `password123`.
+
+## The API
+
+The app is API-first. The contract is [`api/openapi.yaml`](api/openapi.yaml),
+written before the code that implements it.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/packs` | Public question packs |
+| `GET /api/v1/packs/{packId}` | One public pack with its questions (no answers) |
+
+How the layers fit:
+
+```
+browser / phone / tests  ->  /api/v1/* route handlers  ->  src/server/*  ->  Supabase (Postgres + RLS)
+```
+
+The UI never queries the database itself. The version is in the URL, so a
+breaking change ships as `/api/v2` while v1 clients keep working.
+Row level security still guards every query, as a second line of defense.
+
+## The database lives in git
+
+- `supabase/migrations/`: every schema change, as a numbered SQL file. Never
+  edit one that has been merged. Add a new one with
+  `npx supabase migration new <name>`.
+- `supabase/seed.sql`: demo data for local and CI databases only.
+- `supabase/tests/`: database tests, including the row level security rules.
+
+Wipe and rebuild your local database at any time:
+
+```bash
+npm run db:reset   # drop everything, rerun all migrations, then the seed
+npm run db:types   # regenerate TypeScript types after a migration
+```
+
+## Checks
+
+Run the same checks CI runs before you push:
 
 ```bash
 npm run lint
+npm run api:lint   # OpenAPI contract
 npm run typecheck
-npm test
+npm test           # unit tests
+npm run db:test    # database tests
 npm run build
 ```
 

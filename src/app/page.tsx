@@ -1,3 +1,5 @@
+import { PackList } from "./pack-list";
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
@@ -6,7 +8,8 @@ export default function Home() {
         A host starts a round. Everyone joins from their phone with a code and
         races to buzz in first.
       </p>
-      <p className="text-sm text-zinc-500">Coming soon: hosting and joining games.</p>
+      <h2 className="mt-6 self-start text-xl font-semibold">Public question packs</h2>
+      <PackList />
     </main>
   );
 }

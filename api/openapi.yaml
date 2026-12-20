@@ -1,0 +1,105 @@
+# Trivia Battle API, version 1.
+#
+# API-first: this contract is written and reviewed before the code that
+# implements it. Clients (the web app, a future phone app, tests) depend on
+# this file, not on the database. Breaking changes go in a new version
+# (/api/v2) so existing clients keep working.
+openapi: 3.1.0
+info:
+  title: Trivia Battle API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+# v1 endpoints are public reads. Signed-in endpoints will declare their own
+# security when they're added.
+security: []
+paths:
+  /packs:
+    get:
+      operationId: listPacks
+      summary: List public question packs
+      responses:
+        "200":
+          description: Public packs, sorted by title
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PackSummary" }
+        "500": { $ref: "#/components/responses/Error" }
+  /packs/{packId}:
+    get:
+      operationId: getPack
+      summary: Get one public pack with its questions
+      description: >
+        Questions come without their answers. Players must not be able to
+        read the correct answer from the API before they buzz in.
+      parameters:
+        - name: packId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The pack
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Pack" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+components:
+  schemas:
+    PackSummary:
+      type: object
+      required: [id, title, description, questionCount]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        questionCount: { type: integer, minimum: 0 }
+    Pack:
+      allOf:
+        - $ref: "#/components/schemas/PackSummary"
+        - type: object
+          required: [questions]
+          properties:
+            questions:
+              type: array
+              items: { $ref: "#/components/schemas/Question" }
+    Question:
+      type: object
+      required: [id, position, prompt, choices]
+      properties:
+        id: { type: string, format: uuid }
+        position: { type: integer, minimum: 0 }
+        prompt: { type: string }
+        choices:
+          type: array
+          items: { type: string }
+          minItems: 2
+          maxItems: 6
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [not_found, bad_request, internal] }
+            message: { type: string }
+  responses:
+    Error:
+      description: An error, always in the same shape
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
