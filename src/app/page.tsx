@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { PackList } from "./pack-list";
 
 export default function Home() {
@@ -10,9 +9,7 @@ export default function Home() {
         races to buzz in first.
       </p>
       <h2 className="mt-6 self-start text-xl font-semibold">Public question packs</h2>
-      <Suspense fallback={<p className="text-zinc-500">Loading packs…</p>}>
-        <PackList />
-      </Suspense>
+      <PackList />
     </main>
   );
 }
